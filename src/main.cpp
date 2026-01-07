@@ -4,6 +4,7 @@
 #include "distance.h"
 #include "web.h"
 #include "pir.h"
+#include "debug.h"
 
 /* ====== PINES ====== */
 #define PIR_PIN 33       // GPIO RTC para AM312
@@ -35,7 +36,8 @@ void setup() {
     Serial.begin(115200);
     delay(500);
 
-    Serial.println("Parking Assistant boot");
+    debugInit();
+    debugPrint("Parking Assistant boot");
     
     ledsInit();
     ledsSetOff();
@@ -51,7 +53,7 @@ void setup() {
     lastMotionTime = millis(); // evita dormir al arrancar
 
     if (debugMode) {
-        Serial.println("Debug mode activo");
+        debugPrint("Debug mode activo");
     }
 }
 
@@ -64,7 +66,7 @@ void loop() {
 
     // Botón WiFi
     if (digitalRead(BUTTON_PIN) == LOW && !webIsActive()) {
-        Serial.println("Botón WiFi presionado, iniciando punto de acceso...");
+        debugPrint("Botón WiFi presionado, iniciando punto de acceso...");
         webInit();
     }
 
@@ -77,11 +79,11 @@ void loop() {
 
         updateCurrentDistance(distance);
 
-        if (debugMode) {
-            Serial.print("Distancia: ");
-            Serial.print(distance);
-            Serial.println(" cm");
-        }
+/*         if (debugMode) {
+            debugPrint("Distancia: ");
+            debugPrint(String(distance));
+            debugPrint(" cm");
+        } */ //Quita esto si es necesario hacer debug de la distancia.
 
         // LEDs
         if (distance <= 0 || distance >= distOff) {
@@ -98,7 +100,7 @@ void loop() {
 // Deep sleep por inactividad (SOLO si la web NO está activa)
 if (!webIsActive() && millis() - lastMotionTime > sleepTimeoutMs()) {
     ledsSetOff();
-    Serial.println("Entrando en deep sleep...");
+    debugPrint("Entrando en deep sleep...");
     delay(100);
     esp_deep_sleep_start();
 }

@@ -2,7 +2,7 @@
 #include <WebServer.h>
 #include <Preferences.h>
 #include "web.h"
-
+#include "debug.h"
 
 WebServer server(80);
 Preferences prefs;
@@ -46,18 +46,37 @@ void handleRoot() {
     html += "<h3>Distancia actual: <span id='dist'>---</span> cm</h3>";
 
     html += R"rawliteral(
-<script>
-setInterval(() => {
-  fetch('/distance')
-    .then(r => r.text())
-    .then(d => {
-      document.getElementById('dist').innerText = d;
-    });
-}, 500);
-</script>
-)rawliteral";
+        <script>
+        setInterval(() => {
+        fetch('/distance')
+            .then(r => r.text())
+            .then(d => {
+            document.getElementById('dist').innerText = d;
+            });
+        }, 500);
+        </script>
+        )rawliteral";
 
-    server.send(200, "text/html", html);
+
+
+            html +=
+        "<h3>Debug</h2>"
+        "<pre id='log'></pre>";
+
+        html += R"rawliteral(
+        <script>
+        setInterval(() => {
+        fetch('/debug')
+            .then(r => r.text())
+            .then(t => {
+            document.getElementById('log').innerText = t;
+            });
+        }, 1000);
+        </script>
+        )rawliteral";
+
+        server.send(200, "text/html", html);
+
 }
 
 void handleSave() {
@@ -109,10 +128,14 @@ void handleDistance() {
     server.send(200, "text/plain", String(currentDistance));
 }
 
+void handleDebug() {
+    server.send(200, "text/plain", debugGetLog());
+}
+
 // ----------------- WEB INIT -----------------
 
 void webInit() {
-    Serial.println("Activando WiFi...");
+    debugPrint("Activando WiFi...");
     WiFi.begin(WIFI_SSID, WIFI_PASS);
     Serial.print("Conectando a WiFi");
 
@@ -124,14 +147,14 @@ void webInit() {
     }
 
     if (WiFi.status() == WL_CONNECTED) {
-        Serial.println();
+        debugPrint(" ");
         Serial.print("WiFi Conectado! IP: ");
-        Serial.println(WiFi.localIP());
+        debugPrint(WiFi.localIP().toString());
         wifiActive = true;
         wifiStart = millis();
 
         String mac = WiFi.macAddress();
-        Serial.println("MAC del ESP32: " + mac);
+        debugPrint("MAC del ESP32: " + mac);
 
         // Cargar valores guardados
         prefs.begin("dist", true);
@@ -151,11 +174,12 @@ void webInit() {
         server.on("/", handleRoot);
         server.on("/save", handleSave);
         server.on("/distance", handleDistance);
+        server.on("/debug", handleDebug);
         server.begin();
-
+        
     } else {
-        Serial.println();
-        Serial.println("No se pudo conectar a la WiFi. Presione el botón para reintentar.");
+        debugPrint(" ");
+        debugPrint("No se pudo conectar a la WiFi. Presione el botón para reintentar.");
         wifiActive = false;
     }
 }
@@ -167,7 +191,7 @@ void webLoop() {
         server.handleClient();
 
         if (millis() - wifiStart >= (unsigned long)wifiTimeout * 1000) {
-            Serial.println("Apagando Wi-Fi por timeout...");
+            debugPrint("Apagando Wi-Fi por timeout...");
             WiFi.disconnect(true);
             wifiActive = false;
         }
@@ -184,3 +208,5 @@ bool webIsActive() {
 void updateCurrentDistance(long distance) {
     currentDistance = distance;
 }
+
+
